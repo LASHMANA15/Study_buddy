@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Blendly Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome, User!</h1>
+        <div class="dashboard">
+            <div class="card">
+                <h3>Total Study Time</h3>
+                <p id="total-hours" class="stat">-- hours</p>
+            </div>
+            <div class="card">
+                <h3>Your Golden Hour</h3>
+                <p id="golden-hour" class="stat">--</p>
+            </div>
+             <div class="card">
+                <h3>Sessions This Week</h3>
+                <p id="sessions-week" class="stat">--</p>
+            </div>
+        </div>
+        <button class="session-button">Start New Session</button>
+    </div>
+    
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

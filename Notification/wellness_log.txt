@@ -1,0 +1,24 @@
+2025-10-16 11:47:08,216 - INFO - [MainThread] - Application starting...
+2025-10-16 11:47:10,819 - INFO - [Thread-1 (_setup_tray_icon)] - System tray icon running.
+2025-10-16 11:47:12,579 - INFO - [DetectionThread] - Detection thread started.
+2025-10-16 11:47:16,005 - INFO - [DetectionThread] - Multi-wave gesture recognized! Opening chatbot.
+2025-10-16 11:47:33,373 - INFO - [DetectionThread] - Multi-wave gesture recognized! Opening chatbot.
+2025-10-16 11:48:19,572 - INFO - [DetectionThread] - Logged study session of 1.15 minutes.
+2025-10-16 11:48:37,047 - INFO - [DetectionThread] - Logged study session of 1.44 minutes.
+2025-10-16 11:48:47,160 - INFO - [DetectionThread] - Closed fist gesture held! Opening games.
+2025-10-16 11:48:56,244 - INFO - [DetectionThread] - Multi-wave gesture recognized! Opening chatbot.
+2025-10-16 11:48:59,372 - INFO - [DetectionThread] - Logged study session of 1.81 minutes.
+2025-10-16 11:49:02,589 - INFO - [DetectionThread] - Closed fist gesture held! Opening games.
+2025-10-16 11:49:05,697 - INFO - [DetectionThread] - Logged study session of 1.92 minutes.
+2025-10-16 11:49:08,997 - INFO - [DetectionThread] - Logged study session of 1.97 minutes.
+2025-10-16 11:49:19,721 - INFO - [DetectionThread] - Logged study session of 2.15 minutes.
+2025-10-16 11:49:29,677 - INFO - [DetectionThread] - Multi-wave gesture recognized! Opening chatbot.
+2025-10-16 11:49:33,605 - INFO - [DetectionThread] - Logged study session of 2.38 minutes.
+2025-10-16 11:49:38,104 - INFO - [DetectionThread] - Logged study session of 2.46 minutes.
+2025-10-16 11:49:42,788 - INFO - [DetectionThread] - Closed fist gesture held! Opening games.
+2025-10-16 11:51:48,869 - INFO - [DetectionThread] - Closed fist gesture held! Opening games.
+2025-10-16 11:51:56,169 - INFO - [DetectionThread] - Multi-wave gesture recognized! Opening chatbot.
+2025-10-16 11:52:44,851 - INFO - [DetectionThread] - Logged study session of 5.57 minutes.
+2025-10-16 11:52:50,502 - INFO - [DetectionThread] - Multi-wave gesture recognized! Opening chatbot.
+2025-10-16 11:52:53,813 - INFO - [DetectionThread] - Closed fist gesture held! Opening games.
+2025-10-16 11:53:51,158 - INFO - [DetectionThread] - Logged study session of 6.67 minutes.

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple AI Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom scrollbar for a cleaner look */
+        #chat-window::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chat-window::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        #chat-window::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+        #chat-window::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="flex h-screen items-center justify-center">
+        <div class="w-full max-w-2xl h-full sm:h-[90vh] flex flex-col bg-white rounded-lg shadow-2xl m-4">
+            
+            <!-- Header -->
+            <div class="bg-blue-600 text-white p-4 rounded-t-lg shadow-md">
+                <h1 class="text-2xl font-bold text-center">AI Chatbot</h1>
+            </div>
+
+            <!-- Chat Window -->
+            <div id="chat-window" class="flex-1 p-6 overflow-y-auto space-y-4">
+                <!-- AI Welcome Message -->
+                <div class="flex justify-start">
+                    <div class="bg-gray-200 text-gray-800 p-3 rounded-lg max-w-xs md:max-w-md">
+                        <p>Hello! I'm a friendly AI assistant. How can I help you today?</p>
+                    </div>
+                </div>
+                <!-- Chat messages will be appended here -->
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+                <div class="flex items-center space-x-3">
+                    <input type="text" id="message-input" placeholder="Type your message..." class="flex-1 p-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    <button id="send-button" class="bg-blue-600 text-white rounded-full p-3 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-transform duration-150 transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // DOM element references
+        const chatWindow = document.getElementById('chat-window');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+
+        // --- Gemini API Configuration ---
+        // IMPORTANT: The API key is an empty string. The execution environment will automatically provide it.
+        const apiKey = "AIzaSyBz2Yg4of21_r7XLDw_82vodscRIEIduRs"; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // Event listeners for sending a message
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        /**
+         * Appends a message to the chat window.
+         * @param {string} message - The text of the message.
+         * @param {('user' | 'ai' | 'loading')} sender - Who sent the message.
+         */
+        function appendMessage(message, sender) {
+            let messageDiv;
+            if (sender === 'user') {
+                messageDiv = `
+                    <div class="flex justify-end">
+                        <div class="bg-blue-500 text-white p-3 rounded-lg max-w-xs md:max-w-md">
+                            <p>${message}</p>
+                        </div>
+                    </div>`;
+            } else {
+                 messageDiv = `
+                    <div class="flex justify-start">
+                        <div class="bg-gray-200 text-gray-800 p-3 rounded-lg max-w-xs md:max-w-md">
+                            <p>${message}</p>
+                        </div>
+                    </div>`;
+            }
+            chatWindow.innerHTML += messageDiv;
+            // Scroll to the bottom of the chat window
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+        
+        /**
+         * Displays a loading indicator in the chat.
+         */
+        function showLoadingIndicator() {
+            const loadingIndicator = `
+                <div id="loading" class="flex justify-start">
+                    <div class="bg-gray-200 text-gray-800 p-3 rounded-lg max-w-xs md:max-w-md">
+                       <div class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-gray-500 rounded-full animate-pulse"></div>
+                            <div class="w-2 h-2 bg-gray-500 rounded-full animate-pulse" style="animation-delay: 0.2s;"></div>
+                            <div class="w-2 h-2 bg-gray-500 rounded-full animate-pulse" style="animation-delay: 0.4s;"></div>
+                       </div>
+                    </div>
+                </div>`;
+            chatWindow.innerHTML += loadingIndicator;
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        /**
+         * Removes the loading indicator from the chat.
+         */
+        function hideLoadingIndicator() {
+            const loadingElement = document.getElementById('loading');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+        }
+
+
+        /**
+         * Handles the sending of a message from the user.
+         */
+        async function sendMessage() {
+            const userMessage = messageInput.value.trim();
+            if (!userMessage) return; // Don't send empty messages
+
+            appendMessage(userMessage, 'user');
+            messageInput.value = '';
+            showLoadingIndicator();
+
+            try {
+                const aiResponse = await getAiResponseWithRetry(userMessage);
+                hideLoadingIndicator();
+                appendMessage(aiResponse, 'ai');
+            } catch (error) {
+                console.error("Error fetching AI response:", error);
+                hideLoadingIndicator();
+                appendMessage("Sorry, I'm having trouble connecting. Please try again later.", 'ai');
+            }
+        }
+        
+        /**
+         * Fetches a response from the Gemini API with an exponential backoff retry mechanism.
+         * @param {string} userMessage The message from the user.
+         * @param {number} maxRetries The maximum number of retries.
+         * @returns {Promise<string>} The AI's text response.
+         */
+        async function getAiResponseWithRetry(userMessage, maxRetries = 3) {
+            let delay = 1000; // Initial delay of 1 second
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    return await callGeminiApi(userMessage);
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error; // Last retry failed, throw error
+                    console.log(`API call failed, retrying in ${delay}ms... (Attempt ${i + 1})`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; // Double the delay for the next retry
+                }
+            }
+        }
+
+        /**
+         * Makes the actual fetch call to the Gemini API.
+         * @param {string} userMessage The message from the user.
+         * @returns {Promise<string>} The AI's text response.
+         */
+        async function callGeminiApi(userMessage) {
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: userMessage
+                    }]
+                }]
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errorBody = await response.text();
+                console.error("API Error Response:", errorBody);
+                throw new Error(`API request failed with status ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            // Extract the text from the response
+            if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]) {
+                return data.candidates[0].content.parts[0].text;
+            } else {
+                console.error("Unexpected API response structure:", data);
+                throw new Error("Invalid response structure from AI.");
+            }
+        }
+    </script>
+</body>
+</html>

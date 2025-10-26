@@ -1,0 +1,9 @@
+2025-10-26 23:23:13,947 - INFO - [MainThread] - Application starting...
+2025-10-26 23:23:23,471 - INFO - [Thread-1 (_setup_tray_icon)] - System tray icon running.
+2025-10-26 23:23:27,256 - INFO - [DetectionThread] - Detection thread started.
+2025-10-26 23:23:39,284 - INFO - [DetectionThread] - Multi-wave gesture recognized! Opening chatbot.
+2025-10-26 23:23:47,073 - INFO - [DetectionThread] - Logged study session of 0.40 minutes.
+2025-10-26 23:23:51,953 - INFO - [DetectionThread] - Closed fist gesture held! Opening games.
+2025-10-26 23:24:11,561 - INFO - [DetectionThread] - Closed fist gesture held! Opening games.
+2025-10-26 23:24:14,874 - INFO - [DetectionThread] - Logged study session of 0.86 minutes.
+2025-10-26 23:24:20,245 - INFO - [DetectionThread] - Logged study session of 0.95 minutes.

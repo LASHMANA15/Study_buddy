@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow AI - Relaxation Zone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Your existing styles remain unchanged */
+        :root {
+            --bg-primary: #121212;
+            --bg-secondary: #1E1E1E;
+            --bg-tertiary: #2A2A2A;
+            --text-primary: #EAEAEA;
+            --text-secondary: #A0A0A0;
+            --accent-primary: #8A2BE2;
+            --accent-secondary: #33A0FF;
+            --glow-color: rgba(138, 43, 226, 0.6);
+        }
+        .theme-light { /* ... */ }
+        .theme-ocean { /* ... */ }
+        .theme-sunset { /* ... */ }
+        body {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .game-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--bg-tertiary);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .game-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent-primary);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5), 0 0 20px var(--glow-color);
+        }
+        .modal-backdrop { transition: opacity 0.3s ease-in-out; }
+        .modal-content { transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease-in-out; }
+        .btn-primary {
+            background-color: var(--accent-primary);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--glow-color);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DS PROJECT: DATA COLLECTION SETUP ---
+        function logUserEvent(eventType, details = {}) {
+            console.log(`Logging event: ${eventType}`, details);
+            try {
+                // We use the same 'userActivityLog' key to keep all data in one place
+                const log = JSON.parse(localStorage.getItem('userActivityLog')) || [];
+                const event = {
+                    type: eventType,
+                    timestamp: new Date().toISOString(),
+                    details: details
+                };
+                log.push(event);
+                localStorage.setItem('userActivityLog', JSON.stringify(log));
+            } catch (error) {
+                console.error("Failed to log user event:", error);
+            }
+        }
+
+        // --- THEME CHANGER ---
+        // ... (Your existing theme changer code)
+
+        // --- MODAL AND GAME LAUNCH ---
+        const cards = document.querySelectorAll('.game-card');
+        const modal = document.getElementById('game-modal');
+        // ... (other modal variables)
+
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+                const gameName = card.dataset.game;
+                // DS PROJECT: Log which game was played
+                logUserEvent('play_game', { game: gameName });
+                launchGame(gameName);
+            });
+        });
+
+        function launchGame(gameType) {
+            // ... (Your existing game launching logic)
+        }
+
+        // ... (All other existing JavaScript for the games page)
+    });
+</script>
+</body>
+</html>

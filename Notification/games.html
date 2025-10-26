@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cerebral Oasis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0F172A; /* Slate 900 */
+            color: #E2E8F0; /* Slate 200 */
+            overflow: hidden;
+        }
+        .celestial-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at bottom, #1E293B 0%, #0F172A 100%);
+            z-index: -1;
+        }
+        .game-card {
+            background-color: rgba(30, 41, 59, 0.5); /* Slate 800 with transparency */
+            border: 1px solid rgba(51, 65, 85, 0.5); /* Slate 700 with transparency */
+            backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+        }
+        .game-card:hover {
+            border-color: rgba(129, 140, 248, 0.7); /* Indigo 400 */
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 0 25px rgba(129, 140, 248, 0.2);
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+        }
+        .screen {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        .screen.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            position: absolute;
+        }
+        /* Starfall Game Styles */
+        .star-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+        .star {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background-color: #334155; /* Slate 700 */
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .star.lit {
+            background-color: #FBBF24; /* Amber 400 */
+            box-shadow: 0 0 10px #FBBF24, 0 0 20px #F59E0B;
+        }
+        /* Word Garden Styles */
+        .letter-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0.5rem;
+            user-select: none;
+        }
+        .letter-cell {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #334155;
+            border-radius: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #94A3B8;
+            transition: all 0.2s ease;
+        }
+        .letter-cell.selected {
+            background-color: #4F46E5; /* Indigo 600 */
+            color: #E0E7FF;
+            transform: scale(1.1);
+        }
+        .letter-cell.found {
+            background-color: #16A34A; /* Green 600 */
+            color: #DCFCE7;
+        }
+        /* Geomancy Styles */
+        #drop-zone {
+            border: 2px dashed #475569;
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='24' ry='24' stroke='%23475569FF' stroke-width='4' stroke-dasharray='6%2c 14' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+            min-height: 200px;
+        }
+        .shape {
+            cursor: grab;
+            transition: transform 0.2s ease;
+        }
+        .shape:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
+        .shape.dropped {
+             border: 2px solid #34D399;
+        }
+
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="celestial-background"></div>
+
+    <header class="fixed top-0 left-0 right-0 p-4 flex justify-between items-center z-10">
+        <h1 id="back-button" class="text-xl font-bold text-slate-200 cursor-pointer transition-opacity opacity-0 pointer-events-none">
+            &larr; Oasis
+        </h1>
+        <div id="sound-toggle" class="cursor-pointer w-10 h-10 flex items-center justify-center rounded-full bg-slate-800/50 hover:bg-slate-700/70 transition">
+            <!-- Sound Icon SVG -->
+            <svg id="sound-on-icon" class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+            <svg id="sound-off-icon" class="w-6 h-6 text-slate-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clip-rule="evenodd"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path></svg>
+        </div>
+    </header>
+
+    <main class="w-full h-screen flex items-center justify-center p-4">
+
+        <!-- Home Screen -->
+        <div id="home-screen" class="screen w-full max-w-4xl">
+            <div class="text-center mb-12">
+                <h1 class="text-5xl md:text-7xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300">Cerebral Oasis</h1>
+                <p id="greeting" class="text-slate-400 mt-4 text-lg">Your daily escape into beautiful puzzles.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Game Cards -->
+                <div class="game-card rounded-2xl p-6 text-center cursor-pointer" data-game="starfall">
+                     <div class="text-5xl mb-4">✨</div>
+                    <h2 class="text-xl font-bold text-slate-100">Starfall</h2>
+                    <p class="text-slate-400 text-sm">Align the cosmos.</p>
+                </div>
+                <div class="game-card rounded-2xl p-6 text-center cursor-pointer" data-game="word-garden">
+                    <div class="text-5xl mb-4">🌿</div>
+                    <h2 class="text-xl font-bold text-slate-100">Word Garden</h2>
+                    <p class="text-slate-400 text-sm">Grow words, bloom flowers.</p>
+                </div>
+                <div class="game-card rounded-2xl p-6 text-center cursor-pointer" data-game="geomancy">
+                    <div class="text-5xl mb-4">💎</div>
+                    <h2 class="text-xl font-bold text-slate-100">Geomancy</h2>
+                    <p class="text-slate-400 text-sm">Shape the elements.</p>
+                </div>
+                <div class="game-card rounded-2xl p-6 text-center cursor-pointer" data-game="flow-weaving">
+                    <div class="text-5xl mb-4">🌊</div>
+                    <h2 class="text-xl font-bold text-slate-100">Flow Weaving</h2>
+                    <p class="text-slate-400 text-sm">Weave the currents.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Container -->
+        <div id="game-container" class="w-full h-full flex items-center justify-center">
+
+            <!-- Starfall Game -->
+            <div id="starfall-game" class="screen hidden w-full max-w-md text-center">
+                <h2 class="text-3xl font-bold mb-2">Starfall</h2>
+                <p class="text-slate-400 mb-6">Click stars to flip their row and column. Match the pattern below.</p>
+                <div class="flex gap-8 justify-center items-start">
+                    <div>
+                        <h3 class="font-semibold mb-2 text-indigo-300">Your Board</h3>
+                        <div id="starfall-board" class="star-grid p-4 bg-slate-800/50 rounded-lg"></div>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold mb-2 text-slate-400">Target</h3>
+                        <div id="starfall-target" class="star-grid p-2 bg-slate-900/50 rounded-lg scale-75"></div>
+                    </div>
+                </div>
+                 <button id="starfall-reset" class="mt-6 px-6 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-semibold transition">Reset</button>
+            </div>
+
+            <!-- Word Garden Game -->
+            <div id="word-garden-game" class="screen hidden w-full max-w-2xl text-center">
+                 <h2 class="text-3xl font-bold mb-2">Word Garden</h2>
+                 <p class="text-slate-400 mb-6">Click and drag to find the hidden words.</p>
+                 <div class="flex flex-col md:flex-row gap-8 items-center justify-center">
+                    <div id="word-garden-grid" class="letter-grid p-4 bg-slate-800/50 rounded-lg flex-shrink-0"></div>
+                    <div>
+                        <h3 class="font-semibold text-indigo-300 mb-2">Words to Find</h3>
+                        <ul id="word-garden-list" class="text-left space-y-1 text-lg"></ul>
+                    </div>
+                 </div>
+                 <button id="word-garden-reset" class="mt-6 px-6 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-semibold transition">New Garden</button>
+            </div>
+
+            <!-- Geomancy Game -->
+            <div id="geomancy-game" class="screen hidden w-full max-w-3xl text-center">
+                 <h2 class="text-3xl font-bold mb-2">Geomancy</h2>
+                 <p class="text-slate-400 mb-6">Drag the shapes into the frame to form a crystal.</p>
+                 <div class="w-full p-6 bg-slate-800/50 rounded-lg">
+                    <div id="drop-zone" class="w-full h-64 rounded-2xl mb-6 flex items-center justify-center relative">
+                        <!-- Silhouette will be set via JS -->
+                    </div>
+                    <div id="shape-bin" class="flex justify-center items-center gap-4 flex-wrap">
+                        <!-- Shapes will be added by JS -->
+                    </div>
+                 </div>
+            </div>
+
+            <!-- Flow Weaving Game (Placeholder) -->
+            <div id="flow-weaving-game" class="screen hidden w-full max-w-md text-center">
+                <h2 class="text-3xl font-bold mb-2">Flow Weaving</h2>
+                <p class="text-slate-400">This puzzle is currently in meditation.</p>
+                <p class="text-5xl mt-8">🧘</p>
+                <p class="text-slate-500 mt-4">Coming soon to the Oasis.</p>
+            </div>
+
+        </div>
+
+    </main>
+    
+    <!-- Modal -->
+    <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="relative bg-slate-800 rounded-2xl shadow-xl w-full max-w-sm text-center p-8">
+            <h3 id="modal-title" class="text-2xl font-bold text-slate-100 mb-4"></h3>
+            <p id="modal-message" class="text-slate-300 mb-6"></p>
+            <button id="modal-close" class="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-semibold transition w-full">Continue</button>
+        </div>
+    </div>
+
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- Core Elements & State ---
+        const screens = document.querySelectorAll('.screen');
+        const homeScreen = document.getElementById('home-screen');
+        const backButton = document.getElementById('back-button');
+        const gameCards = document.querySelectorAll('.game-card');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalClose = document.getElementById('modal-close');
+        
+        let isMuted = true;
+        const synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "fmsine" },
+            envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.2 },
+        }).toDestination();
+        
+        const soundToggle = document.getElementById('sound-toggle');
+        const soundOnIcon = document.getElementById('sound-on-icon');
+        const soundOffIcon = document.getElementById('sound-off-icon');
+
+        // --- Greeting ---
+        const greeting = document.getElementById('greeting');
+        const hour = new Date().getHours();
+        if (hour < 12) greeting.textContent = 'Good morning. Begin your day with calm.';
+        else if (hour < 18) greeting.textContent = 'Good afternoon. Find your focus.';
+        else greeting.textContent = 'Good evening. Unwind your mind.';
+
+        // --- Sound Control ---
+        const playSound = (note, duration = '16n') => {
+            if (!isMuted) {
+                synth.triggerAttackRelease(note, duration);
+            }
+        };
+        const playSuccessSound = () => playSound(['C4', 'E4', 'G4', 'C5'], '8n');
+        const playClickSound = () => playSound('C4', '32n');
+        const playPlaceSound = () => playSound('E4', '16n');
+
+        soundToggle.addEventListener('click', () => {
+            isMuted = !isMuted;
+            soundOnIcon.classList.toggle('hidden', isMuted);
+            soundOffIcon.classList.toggle('hidden', !isMuted);
+            if (!isMuted) playSound('C5');
+        });
+
+        // --- Navigation ---
+        function showScreen(screenId) {
+            screens.forEach(s => {
+                if (s.id === screenId) {
+                    s.classList.remove('hidden');
+                } else {
+                    s.classList.add('hidden');
+                }
+            });
+            backButton.classList.toggle('opacity-0', screenId === 'home-screen');
+            backButton.classList.toggle('pointer-events-none', screenId === 'home-screen');
+            playClickSound();
+        }
+
+        gameCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const gameId = card.dataset.game;
+                showScreen(`${gameId}-game`);
+                if (gameId === 'starfall') initStarfall();
+                if (gameId === 'word-garden') initWordGarden();
+                if (gameId === 'geomancy') initGeomancy();
+            });
+        });
+
+        backButton.addEventListener('click', () => showScreen('home-screen'));
+
+        // --- Modal ---
+        const showModal = (title, message) => {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modal.classList.remove('hidden');
+        };
+        modalClose.addEventListener('click', () => modal.classList.add('hidden'));
+        modal.querySelector('.modal-backdrop').addEventListener('click', () => modal.classList.add('hidden'));
+
+        // --- Starfall Game Logic ---
+        const starfallBoard = document.getElementById('starfall-board');
+        const starfallTarget = document.getElementById('starfall-target');
+        const starfallReset = document.getElementById('starfall-reset');
+        const gridSize = 5;
+        let starfallState = [];
+        let targetState = [];
+
+        function initStarfall() {
+            // Generate a random solvable target pattern
+            targetState = Array(gridSize * gridSize).fill(0).map(() => Math.random() > 0.6 ? 1 : 0);
+            
+            // Start with a blank board
+            starfallState = Array(gridSize * gridSize).fill(0);
+
+            renderStarfall();
+        }
+
+        function renderStarfall() {
+            starfallBoard.innerHTML = '';
+            starfallTarget.innerHTML = '';
+            for (let i = 0; i < gridSize * gridSize; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                if (starfallState[i]) star.classList.add('lit');
+                star.dataset.index = i;
+                star.addEventListener('click', handleStarClick);
+                starfallBoard.appendChild(star);
+                
+                const targetStar = document.createElement('div');
+                targetStar.classList.add('star');
+                if (targetState[i]) targetStar.classList.add('lit');
+                starfallTarget.appendChild(targetStar);
+            }
+        }
+        
+        function handleStarClick(e) {
+            const index = parseInt(e.target.dataset.index);
+            const row = Math.floor(index / gridSize);
+            const col = index % gridSize;
+
+            playPlaceSound();
+
+            for (let i = 0; i < gridSize; i++) {
+                // Flip row
+                const rowIndex = row * gridSize + i;
+                starfallState[rowIndex] = 1 - starfallState[rowIndex];
+                // Flip column
+                const colIndex = i * gridSize + col;
+                starfallState[colIndex] = 1 - starfallState[colIndex];
+            }
+            // The clicked star is flipped twice, so flip it back
+            starfallState[index] = 1 - starfallState[index];
+
+            renderStarfall();
+            checkStarfallWin();
+        }
+
+        function checkStarfallWin() {
+            const won = JSON.stringify(starfallState) === JSON.stringify(targetState);
+            if (won) {
+                playSuccessSound();
+                setTimeout(() => {
+                    showModal('Constellation Complete!', 'You have brought harmony to the stars.');
+                    initStarfall();
+                }, 300);
+            }
+        }
+        
+        starfallReset.addEventListener('click', initStarfall);
+
+
+        // --- Word Garden Logic ---
+        const wordGardenGrid = document.getElementById('word-garden-grid');
+        const wordGardenList = document.getElementById('word-garden-list');
+        const wordGardenReset = document.getElementById('word-garden-reset');
+        const wordGridSize = 8;
+        const puzzles = [
+            { grid: "ZENBDSUNACALMLYDEEARTHMOONEPEACERAINBOWTFLOWERBSKYGARDENSTAR", words: ["ZEN", "CALM", "EARTH", "MOON", "PEACE", "RAIN", "FLOWER", "SKY", "GARDEN", "STAR", "SUN"] },
+            { grid: "QBREATHEWRELAXEMEDITATEYFOCUSLSTILLUQUIETPZSERENEXHARMONY", words: ["BREATHE", "RELAX", "MEDITATE", "FOCUS", "STILL", "QUIET", "SERENE", "HARMONY"] },
+        ];
+        let currentPuzzle;
+        let selectedCells = [];
+        let isSelecting = false;
+        let foundWords = [];
+
+        function initWordGarden() {
+            currentPuzzle = puzzles[Math.floor(Math.random() * puzzles.length)];
+            foundWords = [];
+            wordGardenGrid.innerHTML = '';
+            wordGardenList.innerHTML = '';
+
+            for (let i = 0; i < wordGridSize * wordGridSize; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('letter-cell');
+                cell.textContent = currentPuzzle.grid[i] || '';
+                cell.dataset.index = i;
+                wordGardenGrid.appendChild(cell);
+            }
+
+            currentPuzzle.words.forEach(word => {
+                const li = document.createElement('li');
+                li.textContent = word;
+                li.id = `word-${word}`;
+                wordGardenList.appendChild(li);
+            });
+
+            wordGardenGrid.addEventListener('mousedown', startSelection);
+            wordGardenGrid.addEventListener('mouseover', continueSelection);
+            document.addEventListener('mouseup', endSelection);
+        }
+
+        function startSelection(e) {
+            if (e.target.classList.contains('letter-cell')) {
+                isSelecting = true;
+                selectedCells = [e.target];
+                e.target.classList.add('selected');
+            }
+        }
+
+        function continueSelection(e) {
+            if (isSelecting && e.target.classList.contains('letter-cell') && !selectedCells.includes(e.target)) {
+                 selectedCells.push(e.target);
+                 e.target.classList.add('selected');
+            }
+        }
+
+        function endSelection() {
+            if (!isSelecting) return;
+            isSelecting = false;
+            
+            const selectedWord = selectedCells.map(c => c.textContent).join('');
+            
+            if (currentPuzzle.words.includes(selectedWord) && !foundWords.includes(selectedWord)) {
+                foundWords.push(selectedWord);
+                selectedCells.forEach(cell => {
+                    cell.classList.remove('selected');
+                    cell.classList.add('found');
+                });
+                document.getElementById(`word-${selectedWord}`).style.textDecoration = 'line-through';
+                document.getElementById(`word-${selectedWord}`).style.color = '#4ADE80'; // Green 400
+                playSuccessSound();
+            } else {
+                playSound('C3');
+                selectedCells.forEach(cell => cell.classList.remove('selected'));
+            }
+            selectedCells = [];
+
+            if (foundWords.length === currentPuzzle.words.length) {
+                 setTimeout(() => {
+                    showModal('Garden Bloomed!', 'You have cultivated a garden of tranquility.');
+                    initWordGarden();
+                }, 500);
+            }
+        }
+        
+        wordGardenReset.addEventListener('click', initWordGarden);
+        
+        // --- Geomancy Logic ---
+        const dropZone = document.getElementById('drop-zone');
+        const shapeBin = document.getElementById('shape-bin');
+        let droppedCount = 0;
+        const totalShapes = 4;
+
+        function initGeomancy() {
+            dropZone.innerHTML = '';
+            shapeBin.innerHTML = '';
+            droppedCount = 0;
+
+            const shapes = [
+                `<svg class="shape w-20 h-20 text-purple-400" viewBox="0 0 100 100" fill="currentColor"><path d="M50 0 L100 100 L0 100 Z"/></svg>`,
+                `<svg class="shape w-24 h-12 text-teal-400" viewBox="0 0 100 50" fill="currentColor"><path d="M0 0 H100 L50 50 Z"/></svg>`,
+                `<svg class="shape w-16 h-16 text-sky-400" viewBox="0 0 100 100" fill="currentColor"><rect width="100" height="100" transform="rotate(45 50 50)"/></svg>`,
+                `<svg class="shape w-20 h-20 text-rose-400" viewBox="0 0 100 100" fill="currentColor"><path d="M0 0 L100 0 L100 100 Z"/></svg>`
+            ];
+
+            shapes.forEach((s, i) => {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = s;
+                const shapeEl = wrapper.firstElementChild;
+                shapeEl.id = `shape-${i}`;
+                shapeEl.draggable = true;
+                shapeBin.appendChild(shapeEl);
+            });
+            
+            shapeBin.addEventListener('dragstart', e => {
+                e.dataTransfer.setData('text/plain', e.target.id);
+                e.dataTransfer.effectAllowed = 'move';
+                playClickSound();
+            });
+
+            dropZone.addEventListener('dragover', e => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            });
+            
+            dropZone.addEventListener('drop', e => {
+                e.preventDefault();
+                const id = e.dataTransfer.getData('text');
+                const draggedEl = document.getElementById(id);
+                if (draggedEl && !dropZone.contains(draggedEl)) {
+                    draggedEl.classList.add('dropped');
+                    draggedEl.style.position = 'absolute';
+                    
+                    const rect = dropZone.getBoundingClientRect();
+                    // Place randomly within the dropzone for simplicity
+                    const x = Math.random() * (rect.width - draggedEl.clientWidth);
+                    const y = Math.random() * (rect.height - draggedEl.clientHeight);
+                    
+                    draggedEl.style.left = `${x}px`;
+                    draggedEl.style.top = `${y}px`;
+
+                    dropZone.appendChild(draggedEl);
+                    droppedCount++;
+                    playPlaceSound();
+                }
+
+                if (droppedCount === totalShapes) {
+                    playSuccessSound();
+                    setTimeout(() => {
+                        showModal('Crystal Formed!', 'You have masterfully arranged the elements.');
+                        initGeomancy();
+                    }, 500);
+                }
+            });
+        }
+    });
+    </script>
+</body>
+</html>

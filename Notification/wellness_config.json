@@ -1,0 +1,11 @@
+{
+    "last_timer_minutes": 60,
+    "study_topic": "java programming",
+    "use_previous": false,
+    "notifications": {
+        "tired": true,
+        "sleeping": true,
+        "dehydrated": true,
+        "hand_wave": true
+    }
+}
